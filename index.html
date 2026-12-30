@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>অনলাইন পেমেন্ট পোর্টাল — বিকাশ ও নগদ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hind Siliguri", "Noto Sans Bengali", Arial, sans-serif;
+      background: linear-gradient(160deg, #eef2ff 0%, #f8fafc 45%, #ecfdf5 100%);
+      color: #0f172a;
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+    }
+
+    /* Subtle short splash (~350ms, never blocks) */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      opacity: 1;
+      transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+    #splash.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(255, 255, 255, 0.22);
+      border-top-color: #22c55e;
+      border-radius: 50%;
+      animation: spin 0.55s linear infinite;
+      margin-bottom: 8px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      margin-bottom: 16px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .badge {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .header p {
+      margin: 0;
+      font-size: 15px;
+      color: #e2e8f0;
+    }
+
+    /* Timer Box */
+    .timer-card {
+      background: #ffffff;
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+    .timer-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: #92400e;
+    }
+    .timer-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 1px solid #fcd34d;
+    }
+
+    /* Cards */
+    .card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    }
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+
+    /* Summary Rows */
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+    }
+    .summary-row:last-child {
+      margin-bottom: 0;
+    }
+    .row-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .amount-text {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+    .row-cashback {
+      background: #ecfdf5;
+      border-color: #10b981;
+    }
+    .row-cashback .amount-text {
+      color: #047857;
+    }
+    .row-locked {
+      background: #fef2f2;
+      border: 2px solid #dc2626;
+    }
+    .row-locked .row-left,
+    .row-locked .amount-text {
+      color: #b91c1c;
+    }
+    .cross-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #dc2626;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .row-return {
+      background: #eff6ff;
+      border-color: #2563eb;
+    }
+    .row-return .amount-text {
+      color: #1d4ed8;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+    }
+    .tab-btn.active.bkash {
+      background: #e2136e;
+      border-color: #be125c;
+      color: #ffffff;
+    }
+    .tab-btn.active.nagad {
+      background: #f97316;
+      border-color: #c2410c;
+      color: #ffffff;
+    }
+
+    /* Number Box */
+    .number-box {
+      background: #f1f5f9;
+      border: 1.5px solid #94a3b8;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .number-meta {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 2px;
+    }
+    .number-text {
+      font-size: 21px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .copy-btn {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .copy-btn.copied {
+      background: #059669;
+    }
+
+    /* Send Money Guide */
+    .guide-box {
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #451a03;
+      line-height: 1.55;
+    }
+
+    /* Form */
+    .form-group {
+      margin-bottom: 12px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f172a;
+      background: #ffffff;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: #1d4ed8;
+    }
+    .hint {
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 12px;
+    }
+    .error-msg {
+      display: none;
+      background: #fef2f2;
+      border: 1.5px solid #dc2626;
+      color: #b91c1c;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #16a34a;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .submit-btn:hover {
+      background: #15803d;
+    }
+
+    /* WhatsApp Overlay */
+    #wa-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9998;
+    }
+    #wa-overlay.open {
+      display: flex;
+    }
+    .wa-modal {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px;
+      border: 2px solid #16a34a;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+    }
+    .wa-modal h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .wa-message {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #0f172a;
+      white-space: pre-line;
+      margin-bottom: 14px;
+    }
+    .wa-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .wa-send-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #16a34a;
+      color: #ffffff;
+      text-decoration: none;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .wa-copy-btn {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .wa-close-btn {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Brief, non-blocking splash (~350ms) -->
+  <div id="splash" aria-hidden="true">
+    <div class="spinner"></div>
+    <div style="font-size:15px;font-weight:600;">প্রস্তুত হচ্ছে...</div>
+  </div>
+
+  <main class="container">
+    <!-- Header -->
+    <section class="header">
+      <div class="badges">
+        <span class="badge">SSL সুরক্ষিত</span>
+        <span class="badge">ভেরিফাইড পোর্টাল</span>
+      </div>
+      <h1>অনলাইন পেমেন্ট পোর্টাল</h1>
+      <p>বিকাশ বা নগদ পার্সোনাল সেন্ড মানি করে ট্রানজ্যাকশন তথ্য যাচাই করুন।</p>
+    </section>
+
+    <!-- Timer -->
+    <section class="timer-card" aria-live="polite">
+      <div class="timer-label">অবশিষ্ট সময় (৪৬ মিনিট লাইভ):</div>
+      <div id="timer-display" class="timer-value">46:00</div>
+    </section>
+
+    <!-- Amount Summary -->
+    <section class="card">
+      <h2 class="card-title">অ্যামাউন্ট বিবরণ</h2>
+
+      <div class="summary-row row-cashback">
+        <div class="row-left">ক্যাশব্যাক (আপনার প্রাপ্য)</div>
+        <div class="amount-text">৳ ২,১০৩ টাকা</div>
+      </div>
+
+      <div class="summary-row row-locked">
+        <div class="row-left">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>লক অ্যামাউন্ট</span>
+          <span class="cross-badge" title="লক করা আছে">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </span>
+        </div>
+        <div class="amount-text">৳ ৪,৯৯৭ টাকা</div>
+      </div>
+
+      <div class="summary-row row-return">
+        <div class="row-left">রিটার্ন অ্যামাউন্ট</div>
+        <div class="amount-text">৳ ৭,১০০ টাকা</div>
+      </div>
+    </section>
+
+    <!-- Payment Method & Send Money Instructions -->
+    <section class="card">
+      <h2 class="card-title">পেমেন্ট মাধ্যম নির্বাচন করুন</h2>
+
+      <div class="tabs" role="tablist">
+        <button type="button" id="tab-bkash" class="tab-btn active bkash" role="tab" aria-selected="true">বিকাশ</button>
+        <button type="button" id="tab-nagad" class="tab-btn nagad" role="tab" aria-selected="false">নগদ</button>
+      </div>
+
+      <div class="number-box">
+        <div>
+          <div id="method-label" class="number-meta">বিকাশ পার্সোনাল নাম্বার</div>
+          <div id="method-number" class="number-text">01804531782</div>
+        </div>
+        <button type="button" id="copy-number-btn" class="copy-btn">কপি করুন</button>
+      </div>
+
+      <div id="send-money-guide" class="guide-box">
+        বিকাশ অ্যাপ থেকে <strong>Send Money (সেন্ড মানি)</strong> অপশনে গিয়ে <strong>01804531782</strong> (বিকাশ পার্সোনাল) নাম্বারে টাকা পাঠান। এরপর নিচে TrxID অথবা লাস্ট নাম্বার দিন।
+      </div>
+    </section>
+
+    <!-- Verification Form -->
+    <section class="card">
+      <h2 class="card-title">পেমেন্ট কনফার্মেশন ফর্ম</h2>
+      <p class="hint">নিচের যেকোনো একটি তথ্য দিলেই হবে: <strong>TrxID</strong> (৮-১২ অক্ষর) অথবা <strong>লাস্ট নাম্বার</strong> (২-৬ ডিজিট)।</p>
+
+      <form id="payment-form" novalidate>
+        <div class="form-group">
+          <label for="trx-id">TrxID (ঐচ্ছিক, যদি লাস্ট নাম্বার দেন)</label>
+          <input type="text" id="trx-id" placeholder="যেমন: 9ABC12XY34" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <label for="last-digits">লাস্ট নাম্বার (ঐচ্ছিক, যদি TrxID দেন)</label>
+          <input type="text" id="last-digits" placeholder="যেমন: 1782 বা 9690" inputmode="numeric" autocomplete="off" />
+        </div>
+
+        <div id="error-msg" class="error-msg"></div>
+
+        <button type="submit" class="submit-btn">কনফার্ম ও হোয়াটসঅ্যাপে পাঠান</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- WhatsApp Overlay -->
+  <div id="wa-overlay" role="dialog" aria-modal="true" aria-labelledby="wa-title">
+    <div class="wa-modal">
+      <h3 id="wa-title">পেমেন্ট তথ্য প্রস্তুত</h3>
+      <div id="wa-preview" class="wa-message"></div>
+      <div class="wa-actions">
+        <a id="wa-link" class="wa-send-btn" href="#" target="_blank" rel="noopener noreferrer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.52 3.48A11.82 11.82 0 0 0 12.07 0C5.5 0 .16 5.34.16 11.91c0 2.1.55 4.15 1.6 5.96L0 24l6.3-1.65a11.86 11.86 0 0 0 5.77 1.47h.01c6.57 0 11.91-5.34 11.91-11.91 0-3.18-1.24-6.17-3.47-8.43zM12.08 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.85 9.85 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 6.99c0 5.45-4.44 9.89-9.9 9.89zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+          </svg>
+          হোয়াটসঅ্যাপে পাঠান
+        </a>
+        <button type="button" id="wa-copy-btn" class="wa-copy-btn">কপি</button>
+        <button type="button" id="wa-close-btn" class="wa-close-btn">বন্ধ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Subtle short splash (~350ms, never blocks)
+    (function () {
+      var done = false;
+      function closeSplash() {
+        if (done) return;
+        done = true;
+        var el = document.getElementById("splash");
+        if (el) el.classList.add("hide");
+      }
+      setTimeout(closeSplash, 350);
+      window.addEventListener("load", function () { setTimeout(closeSplash, 100); });
+    })();
+
+    // Persistent 46-minute timer
+    (function () {
+      var STORAGE_KEY = "payment_portal_end_time_v9";
+      var DURATION_MS = 46 * 60 * 1000;
+      var display = document.getElementById("timer-display");
+
+      var endTime = Number(localStorage.getItem(STORAGE_KEY));
+      if (!endTime || isNaN(endTime) || endTime <= Date.now()) {
+        endTime = Date.now() + DURATION_MS;
+        localStorage.setItem(STORAGE_KEY, String(endTime));
+      }
+
+      function tick() {
+        var remaining = Math.max(0, endTime - Date.now());
+        var totalSec = Math.floor(remaining / 1000);
+        var mins = Math.floor(totalSec / 60);
+        var secs = totalSec % 60;
+        display.textContent = String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+      }
+
+      tick();
+      setInterval(tick, 1000);
+    })();
+
+    // Tabs & Send Money instructions
+    (function () {
+      var methods = {
+        bkash: {
+          name: "বিকাশ",
+          label: "বিকাশ পার্সোনাল নাম্বার",
+          number: "01804531782",
+          guide: "বিকাশ অ্যাপ থেকে <strong>Send Money (সেন্ড মানি)</strong> অপশনে গিয়ে <strong>01804531782</strong> (বিকাশ পার্সোনাল) নাম্বারে টাকা পাঠান। এরপর নিচে TrxID অথবা লাস্ট নাম্বার দিন।"
+        },
+        nagad: {
+          name: "নগদ",
+          label: "নগদ পার্সোনাল নাম্বার",
+          number: "01918099690",
+          guide: "নগদ অ্যাপ থেকে <strong>Send Money (সেন্ড মানি)</strong> অপশনে গিয়ে <strong>01918099690</strong> (নগদ পার্সোনাল) নাম্বারে টাকা পাঠান। এরপর নিচে TrxID অথবা লাস্ট নাম্বার দিন।"
+        }
+      };
+
+      var currentMethod = "bkash";
+      var tabBkash = document.getElementById("tab-bkash");
+      var tabNagad = document.getElementById("tab-nagad");
+      var methodLabel = document.getElementById("method-label");
+      var methodNumber = document.getElementById("method-number");
+      var sendMoneyGuide = document.getElementById("send-money-guide");
+      var copyBtn = document.getElementById("copy-number-btn");
+
+      function selectMethod(key) {
+        currentMethod = key;
+        var m = methods[key];
+        methodLabel.textContent = m.label;
+        methodNumber.textContent = m.number;
+        sendMoneyGuide.innerHTML = m.guide;
+
+        tabBkash.classList.toggle("active", key === "bkash");
+        tabNagad.classList.toggle("active", key === "nagad");
+        tabBkash.setAttribute("aria-selected", String(key === "bkash"));
+        tabNagad.setAttribute("aria-selected", String(key === "nagad"));
+
+        copyBtn.textContent = "কপি করুন";
+        copyBtn.classList.remove("copied");
+      }
+
+      tabBkash.addEventListener("click", function () { selectMethod("bkash"); });
+      tabNagad.addEventListener("click", function () { selectMethod("nagad"); });
+
+      copyBtn.addEventListener("click", function () {
+        var num = methods[currentMethod].number;
+        navigator.clipboard.writeText(num).then(function () {
+          copyBtn.textContent = "কপি হয়েছে";
+          copyBtn.classList.add("copied");
+        }).catch(function () {});
+      });
+
+      // Form OR-validation & WhatsApp modal
+      var form = document.getElementById("payment-form");
+      var trxInput = document.getElementById("trx-id");
+      var lastInput = document.getElementById("last-digits");
+      var errorMsg = document.getElementById("error-msg");
+      var overlay = document.getElementById("wa-overlay");
+      var waPreview = document.getElementById("wa-preview");
+      var waLink = document.getElementById("wa-link");
+      var waCopyBtn = document.getElementById("wa-copy-btn");
+      var waCloseBtn = document.getElementById("wa-close-btn");
+
+      var latestMessage = "";
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var trx = trxInput.value.trim();
+        var last = lastInput.value.trim();
+
+        var validTrx = /^[A-Za-z0-9]{8,12}$/.test(trx);
+        var validLast = /^[0-9]{2,6}$/.test(last);
+
+        if (!validTrx && !validLast) {
+          errorMsg.style.display = "block";
+          errorMsg.textContent = "সঠিক TrxID (৮-১২ অক্ষরের ইংরেজি/সংখ্যা) অথবা লাস্ট নাম্বার (২-৬ ডিজিট) এর মধ্যে যেকোনো একটি দিন।";
+          return;
+        }
+
+        errorMsg.style.display = "none";
+
+        var m = methods[currentMethod];
+        latestMessage =
+          "পেমেন্ট কনফার্মেশন
+" +
+          "মাধ্যম: " + m.name + " পার্সোনাল (" + m.number + ")
+" +
+          "ক্যাশব্যাক (আপনার প্রাপ্য): ৳ ২,১০৩ টাকা
+" +
+          "লক অ্যামাউন্ট: ৳ ৪,৯৯৭ টাকা
+" +
+          "রিটার্ন অ্যামাউন্ট: ৳ ৭,১০০ টাকা
+" +
+          (trx ? "TrxID: " + trx + "
+" : "") +
+          (last ? "লাস্ট নাম্বার: " + last : "");
+
+        waPreview.textContent = latestMessage;
+        waLink.href = "https://wa.me/8801918099690?text=" + encodeURIComponent(latestMessage);
+        waCopyBtn.textContent = "কপি";
+        overlay.classList.add("open");
+      });
+
+      waCopyBtn.addEventListener("click", function () {
+        if (!latestMessage) return;
+        navigator.clipboard.writeText(latestMessage).then(function () {
+          waCopyBtn.textContent = "কপি হয়েছে";
+        }).catch(function () {});
+      });
+
+      waCloseBtn.addEventListener("click", function () {
+        overlay.classList.remove("open");
+      });
+
+      overlay.addEventListener("click", function (e) {
+        if (e.target === overlay) overlay.classList.remove("open");
+      });
+    })();
+  </script>
+</body>
+</html>
