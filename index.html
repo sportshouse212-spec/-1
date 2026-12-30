@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>অনলাইন পেমেন্ট পোর্টাল — বিকাশ ও নগদ</title>
   <style>
-    * {
+        * {
       box-sizing: border-box;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -26,7 +26,6 @@
       margin: 0 auto;
     }
 
-    /* Header */
     .header {
       background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
       color: #ffffff;
@@ -61,7 +60,6 @@
       color: #e2e8f0;
     }
 
-    /* Timer Box */
     .timer-card {
       background: #ffffff;
       border: 2px solid #f59e0b;
@@ -87,9 +85,9 @@
       padding: 6px 14px;
       border-radius: 10px;
       border: 1px solid #fcd34d;
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Cards */
     .card {
       background: #ffffff;
       border: 1.5px solid #cbd5e1;
@@ -107,7 +105,6 @@
       padding-bottom: 8px;
     }
 
-    /* Summary Rows */
     .summary-row {
       display: flex;
       align-items: center;
@@ -170,7 +167,6 @@
       color: #1d4ed8;
     }
 
-    /* Tabs */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -199,7 +195,6 @@
       color: #ffffff;
     }
 
-    /* Number Box */
     .number-box {
       background: #f1f5f9;
       border: 1.5px solid #94a3b8;
@@ -238,7 +233,6 @@
       background: #059669;
     }
 
-    /* Send Money Guide */
     .guide-box {
       background: #fffbeb;
       border: 1.5px solid #f59e0b;
@@ -250,7 +244,6 @@
       line-height: 1.55;
     }
 
-    /* Form */
     .form-group {
       margin-bottom: 12px;
     }
@@ -309,7 +302,6 @@
       background: #15803d;
     }
 
-    /* Confirmation Card */
     #confirm-card {
       display: none;
       background: #f0fdf4;
@@ -383,7 +375,6 @@
 </head>
 <body>
   <main class="container">
-    <!-- Header -->
     <section class="header">
       <div class="badges">
         <span class="badge">SSL সুরক্ষিত</span>
@@ -393,13 +384,11 @@
       <p>বিকাশ বা নগদ পার্সোনাল সেন্ড মানি করে ট্রানজ্যাকশন তথ্য যাচাই করুন।</p>
     </section>
 
-    <!-- Timer -->
     <section class="timer-card" aria-live="polite">
       <div class="timer-label">অবশিষ্ট সময় (৪৬ মিনিট লাইভ):</div>
       <div id="timer-display" class="timer-value">46:00</div>
     </section>
 
-    <!-- Amount Summary -->
     <section class="card">
       <h2 class="card-title">অ্যামাউন্ট বিবরণ</h2>
 
@@ -431,7 +420,6 @@
       </div>
     </section>
 
-    <!-- Payment Method & Send Money Instructions -->
     <section class="card">
       <h2 class="card-title">পেমেন্ট মাধ্যম নির্বাচন করুন</h2>
 
@@ -453,7 +441,6 @@
       </div>
     </section>
 
-    <!-- Verification Form -->
     <section class="card">
       <h2 class="card-title">পেমেন্ট কনফার্মেশন ফর্ম</h2>
       <p class="hint">নিচের যেকোনো একটি তথ্য দিলেই হবে: <strong>TrxID</strong> (৮-১২ অক্ষর) অথবা <strong>লাস্ট নাম্বার</strong> (২-৬ ডিজিট)।</p>
@@ -474,7 +461,6 @@
         <button type="submit" class="submit-btn">কনফার্ম ও হোয়াটসঅ্যাপে পাঠান</button>
       </form>
 
-      <!-- Direct Confirmation Card -->
       <div id="confirm-card" aria-live="polite">
         <h3 class="confirm-title">পেমেন্ট তথ্য প্রস্তুত</h3>
         <div id="confirm-preview" class="confirm-box"></div>
@@ -486,18 +472,47 @@
       </div>
     </section>
   </main>
+    <script>
+    function copyTextSafe(text, onDone) {
+      if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onDone).catch(function () {
+          fallbackCopy(text, onDone);
+        });
+      } else {
+        fallbackCopy(text, onDone);
+      }
+    }
 
-  <script>
-    // Persistent 46-minute timer
+    function fallbackCopy(text, onDone) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        if (onDone) onDone();
+      } catch (err) {}
+      document.body.removeChild(ta);
+    }
+
     (function () {
       var STORAGE_KEY = "payment_portal_end_time_v9";
       var DURATION_MS = 46 * 60 * 1000;
       var display = document.getElementById("timer-display");
 
-      var endTime = Number(localStorage.getItem(STORAGE_KEY));
+      var endTime = 0;
+      try {
+        endTime = Number(localStorage.getItem(STORAGE_KEY));
+      } catch (e) {}
+
       if (!endTime || isNaN(endTime) || endTime <= Date.now()) {
         endTime = Date.now() + DURATION_MS;
-        localStorage.setItem(STORAGE_KEY, String(endTime));
+        try {
+          localStorage.setItem(STORAGE_KEY, String(endTime));
+        } catch (e) {}
       }
 
       function tick() {
@@ -512,7 +527,6 @@
       setInterval(tick, 1000);
     })();
 
-    // Tabs, OR-validation & direct confirmation card
     (function () {
       var methods = {
         bkash: {
@@ -558,12 +572,10 @@
 
       copyBtn.addEventListener("click", function () {
         var num = methods[currentMethod].number;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(num).then(function () {
-            copyBtn.textContent = "কপি হয়েছে";
-            copyBtn.classList.add("copied");
-          }).catch(function () {});
-        }
+        copyTextSafe(num, function () {
+          copyBtn.textContent = "কপি হয়েছে";
+          copyBtn.classList.add("copied");
+        });
       });
 
       var form = document.getElementById("payment-form");
@@ -595,20 +607,15 @@
         errorMsg.style.display = "none";
 
         var m = methods[currentMethod];
-        latestMessage =
-          "পেমেন্ট কনফার্মেশন
-" +
-          "মাধ্যম: " + m.name + " পার্সোনাল (" + m.number + ")
-" +
-          "ক্যাশব্যাক (আপনার প্রাপ্য): ৳ ২,১০৩ টাকা
-" +
-          "লক অ্যামাউন্ট: ৳ ৪,৯৯৭ টাকা
-" +
-          "রিটার্ন অ্যামাউন্ট: ৳ ৭,১০০ টাকা
-" +
-          (trx ? "TrxID: " + trx + "
-" : "") +
-          (last ? "লাস্ট নাম্বার: " + last : "");
+        latestMessage = [
+          "পেমেন্ট কনফার্মেশন",
+          "মাধ্যম: " + m.name + " পার্সোনাল (" + m.number + ")",
+          "ক্যাশব্যাক (আপনার প্রাপ্য): ৳ ২,১০৩ টাকা",
+          "লক অ্যামাউন্ট: ৳ ৪,৯৯৭ টাকা",
+          "রিটার্ন অ্যামাউন্ট: ৳ ৭,১০০ টাকা",
+          trx ? "TrxID: " + trx : "",
+          last ? "লাস্ট নাম্বার: " + last : ""
+        ].filter(Boolean).join("\n");
 
         confirmPreview.textContent = latestMessage;
         waLink.href = "https://wa.me/8801918099690?text=" + encodeURIComponent(latestMessage);
@@ -618,10 +625,10 @@
       });
 
       waCopyBtn.addEventListener("click", function () {
-        if (!latestMessage || !navigator.clipboard || !navigator.clipboard.writeText) return;
-        navigator.clipboard.writeText(latestMessage).then(function () {
+        if (!latestMessage) return;
+        copyTextSafe(latestMessage, function () {
           waCopyBtn.textContent = "কপি হয়েছে";
-        }).catch(function () {});
+        });
       });
 
       waResetBtn.addEventListener("click", function () {
